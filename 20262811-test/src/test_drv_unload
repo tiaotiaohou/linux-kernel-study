@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+module=test_drv
+device=test_dev
+node=/dev/$device
+
+if [[ $EUID -ne 0 ]]; then
+    echo "Run this script with sudo." >&2
+    exit 1
+fi
+
+exec 9>/run/lock/test_drv-experiment.lock
+flock -x 9
+
+if ! grep -q "^$module " /proc/modules; then
+    echo "$module is not loaded." >&2
+    exit 1
+fi
+
+major=$(awk -v device="$device" '
+    /^Character devices:/ { characters = 1; next }
+    /^Block devices:/ { exit }
+    characters && $2 == device { print $1; exit }
+' /proc/devices)
+if [[ ! $major =~ ^[1-9][0-9]*$ ]]; then
+    echo "Could not identify the major number for $device." >&2
+    exit 1
+fi
+expected=$(printf '%x:0' "$major")
+
+matching_node() {
+    [[ ! -L $node && -c $node && $(stat -c '%t:%T' -- "$node") == "$expected" ]]
+}
+
+if [[ -e $node || -L $node ]] && ! matching_node; then
+    echo "Device path does not belong to $module: $node" >&2
+    exit 1
+fi
+
+set -x
+rmmod "$module"
+if matching_node; then
+    rm -- "$node"
+fi
+set +x
+
+printf 'Unloaded %s.\n' "$module"
