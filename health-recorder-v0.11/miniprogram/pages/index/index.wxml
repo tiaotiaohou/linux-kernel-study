@@ -1,0 +1,47 @@
+<view class="page">
+  <view class="card">
+    <view class="row">
+      <view>
+        <view class="title">健康记录</view>
+        <view class="hint">你好，{{nickname}}</view>
+      </view>
+      <button class="btn ghost" size="mini" bindtap="logout">退出</button>
+    </view>
+    <picker mode="date" value="{{date}}" end="{{maxDate}}" bindchange="onDateChange">
+      <view class="hint">查看日期：{{date}}（点此切换）</view>
+    </picker>
+  </view>
+
+  <view class="card">
+    <view class="row">
+      <view class="title">饮水</view>
+      <view class="hint">{{totalMl}} / {{goal}} ml（{{percent}}%）</view>
+    </view>
+    <view class="row" style="margin-top: 16rpx;">
+      <input class="input" style="flex: 1;" type="number" value="{{amount}}" bindinput="onAmountInput" placeholder="水量 ml" />
+      <button class="btn" bindtap="addWater" disabled="{{loading}}">记录</button>
+    </view>
+    <view wx:for="{{water}}" wx:key="id" class="list-item row">
+      <view>{{item.ml}} ml</view>
+      <button class="btn ghost" size="mini" data-id="{{item.id}}" bindtap="undoWater">撤销</button>
+    </view>
+    <view wx:if="{{water.length === 0}}" class="hint" style="margin-top: 12rpx;">这一天还没有饮水记录</view>
+  </view>
+
+  <view class="card">
+    <view class="title">运动</view>
+    <picker range="{{types}}" value="{{typeIndex}}" bindchange="onTypeChange">
+      <view class="input" style="line-height: 88rpx;">{{types[typeIndex]}}</view>
+    </picker>
+    <input class="input" type="number" value="{{km}}" bindinput="onKmInput" placeholder="距离（公里，拉伸/瑜伽不需要）" />
+    <input class="input" type="number" value="{{minutes}}" bindinput="onMinutesInput" placeholder="时长（分钟）" />
+    <button class="btn" bindtap="addExercise" disabled="{{loading}}">保存运动</button>
+    <view class="hint" style="margin-top: 12rpx;">今日 {{exerciseCount}} 次 · {{exerciseMinutes}} 分钟</view>
+    <view wx:for="{{exercise}}" wx:key="id" class="list-item row">
+      <view>{{item.type}} · {{item.minutes}} 分钟</view>
+      <button class="btn ghost" size="mini" data-id="{{item.id}}" bindtap="undoExercise">撤销</button>
+    </view>
+  </view>
+
+  <view wx:if="{{error}}" class="card error">{{error}}</view>
+</view>

@@ -1,0 +1,36 @@
+{
+  // 本机为 OpenCode v1.19.5：权限与快照使用 V1 字段名（permission/snapshots）。
+  // 课程原文为 OpenCode v2.3.2，其 V2 的 "permissions" 数组格式会被 V1 拒绝。
+  "$schema": "https://opencode.ai/config.json",
+  "model": "deepseek/deepseek-flash",
+  "providers": {
+    "deepseek": {
+      "name": "DeepSeek",
+      "package": "@ai-sdk/openai-compatible",
+      "env": ["DEEPSEEK_API_KEY"],
+      "settings": {
+        "baseURL": "https://api.deepseek.com",
+        "apiKey": "{env:DEEPSEEK_API_KEY}"
+      },
+      "models": {
+        "deepseek-flash": {
+          "name": "DeepSeek V4.1 Flash",
+          "limit": { "context": 1000000, "output": 65536 },
+          "modalities": { "input": ["text", "image"], "output": ["text"] }
+        }
+      }
+    }
+  },
+  "default_agent": "build",
+  "snapshots": true,
+  "permission": {
+    "external_directory": { "*": "ask" },
+    "bash": { "git push *": "deny" },
+    "read": {
+      "*": "allow",
+      "*.env": "deny",
+      "*.env.*": "deny",
+      "*.env.example": "allow"
+    }
+  }
+}

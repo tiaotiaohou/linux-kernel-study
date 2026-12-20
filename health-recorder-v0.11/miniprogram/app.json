@@ -1,0 +1,11 @@
+{
+  "pages": ["pages/index/index", "pages/login/login"],
+  "window": {
+    "navigationBarTitleText": "健康记录",
+    "navigationBarBackgroundColor": "#2563eb",
+    "navigationBarTextStyle": "white",
+    "backgroundColor": "#eef4ff"
+  },
+  "style": "v2",
+  "sitemapLocation": "sitemap.json"
+}

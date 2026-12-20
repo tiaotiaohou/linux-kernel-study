@@ -1,0 +1,16 @@
+{
+  "description": "健康记录小程序（本地练习，未发布）",
+  "packOptions": {
+    "ignore": []
+  },
+  "setting": {
+    "urlCheck": false,
+    "es6": true,
+    "postcss": true,
+    "minified": true
+  },
+  "compileType": "miniprogram",
+  "libVersion": "3.6.0",
+  "appid": "touristappid",
+  "projectname": "health-recorder-miniprogram"
+}

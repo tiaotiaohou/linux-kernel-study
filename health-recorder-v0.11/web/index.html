@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#2563eb">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="健康记录">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <title>健康记录</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app">
+    <header class="hero">
+      <p class="eyebrow">每日健康打卡</p>
+      <h1>健康记录 <span class="version">v0.11</span></h1>
+      <p class="greeting" id="greeting">你好，朋友</p>
+      <p class="today" id="todayLabel">今天</p>
+      <div class="account-bar" id="accountBar" hidden>
+        <span id="accountLabel"></span>
+        <button class="btn subtle" id="logoutBtn" type="button">退出登录</button>
+      </div>
+    </header>
+
+    <main>
+      <section class="card" id="authCard" aria-labelledby="authTitle">
+        <h2 id="authTitle">登录或注册</h2>
+        <p class="hint" id="authHint">数据按账号隔离，只有登录后才能读写自己的记录。</p>
+        <form id="authForm" novalidate>
+          <div class="field">
+            <label for="authUsername">用户名</label>
+            <input id="authUsername" type="text" autocomplete="username" maxlength="20" placeholder="2–20 个字符">
+          </div>
+          <div class="field">
+            <label for="authPassword">密码</label>
+            <input id="authPassword" type="password" autocomplete="current-password" maxlength="64" placeholder="至少 6 位">
+          </div>
+          <p class="error" id="authError" role="alert" hidden></p>
+          <div class="auth-actions">
+            <button class="btn primary" id="loginBtn" type="submit">登录</button>
+            <button class="btn subtle" id="registerBtn" type="button">注册新账号</button>
+          </div>
+        </form>
+      </section>
+      <div id="appContent" hidden>
+      <section class="card" aria-labelledby="dateTitle">
+        <h2 id="dateTitle">查看与补记</h2>
+        <p class="hint" id="netStatus" role="status">正在连接服务端…</p>
+        <p class="hint">补记会保存到所选日期；日期按北京时间（Asia/Shanghai）划分。</p>
+        <div class="date-row">
+          <div class="field">
+            <label for="dateInput">选择日期</label>
+            <input id="dateInput" type="date">
+          </div>
+          <div class="date-actions">
+            <button class="btn subtle" id="dateToday" type="button">今天</button>
+            <button class="btn subtle" id="dateYesterday" type="button">昨天</button>
+          </div>
+        </div>
+      </section>
+      <section class="card" aria-labelledby="nicknameTitle">
+        <h2 id="nicknameTitle">我的昵称</h2>
+        <form class="inline-form" id="nicknameForm" novalidate>
+          <div class="field">
+            <label for="nicknameInput">昵称</label>
+            <input id="nicknameInput" name="nickname" type="text" maxlength="20" autocomplete="nickname" placeholder="请输入昵称">
+          </div>
+          <button class="btn primary" type="submit">保存昵称</button>
+        </form>
+        <p class="hint" id="nicknameHint">昵称会保存到服务端。</p>
+      </section>
+
+      <section class="card" aria-labelledby="waterTitle">
+        <div class="card-head">
+          <div>
+            <h2 id="waterTitle">今日饮水</h2>
+            <p class="hint" id="waterHint">今日目标 2000 ml</p>
+          </div>
+          <button class="btn primary" id="addWater" type="button">+250 ml</button>
+        </div>
+
+        <form class="inline-form" id="waterForm" novalidate>
+          <div class="field">
+            <label for="waterMl">自填水量（ml）</label>
+            <input id="waterMl" type="number" inputmode="numeric" min="1" max="2000" step="1" placeholder="例如 300">
+          </div>
+          <button class="btn primary" type="submit">记录</button>
+        </form>
+        <p class="error" id="waterError" role="alert" hidden></p>
+
+        <div class="date-row">
+          <div class="field">
+            <label for="goalInput">当日目标（ml）</label>
+            <input id="goalInput" type="number" inputmode="numeric" min="100" max="5000" step="1">
+          </div>
+          <button class="btn subtle" id="saveGoal" type="button">保存目标</button>
+        </div>
+        <p class="hint" id="goalHint">目标按日期单独保存，只影响当前选中的这一天。</p>
+
+        <div class="stats" aria-label="饮水汇总">
+          <div class="stat">
+            <span class="stat-label">合计</span>
+            <strong id="waterTotal">0 ml</strong>
+          </div>
+          <div class="stat">
+            <span class="stat-label">完成</span>
+            <strong id="waterPercent">0%</strong>
+          </div>
+          <div class="stat">
+            <span class="stat-label">还差</span>
+            <strong id="waterRemain">2000 ml</strong>
+          </div>
+        </div>
+
+        <div class="progress" id="waterProgress" role="progressbar" aria-label="饮水目标进度"
+          aria-valuemin="0" aria-valuemax="2000" aria-valuenow="0" aria-valuetext="已记录 0 毫升，目标 2000 毫升">
+          <span id="waterBar"></span>
+        </div>
+
+        <h3>饮水明细</h3>
+        <ul class="record-list" id="waterList" aria-label="今日饮水明细"></ul>
+        <p class="empty" id="waterEmpty">今天还没有饮水记录</p>
+      </section>
+
+      <section class="card" aria-labelledby="exerciseTitle">
+        <h2 id="exerciseTitle">今日运动</h2>
+        <p class="hint">跑步、散步、骑行请填写公里和分钟；拉伸、瑜伽只需分钟。</p>
+
+        <form id="exerciseForm" novalidate>
+          <div class="field">
+            <label for="exerciseType">运动类型</label>
+            <select id="exerciseType" name="type">
+              <option value="run">跑步</option>
+              <option value="walk">散步</option>
+              <option value="cycle">骑行</option>
+              <option value="stretch">拉伸</option>
+              <option value="yoga">瑜伽</option>
+            </select>
+          </div>
+
+          <div class="field" id="kmField">
+            <label for="exerciseKm">距离（公里）</label>
+            <input id="exerciseKm" name="km" type="number" inputmode="decimal" min="0.1" step="0.1" placeholder="例如 3.5">
+          </div>
+
+          <div class="field">
+            <label for="exerciseMinutes">时长（分钟）</label>
+            <input id="exerciseMinutes" name="minutes" type="number" inputmode="numeric" min="1" step="1" placeholder="例如 30">
+          </div>
+
+          <p class="error" id="exerciseError" role="alert" hidden></p>
+          <button class="btn primary block" type="submit">保存运动记录</button>
+        </form>
+
+        <details class="ai-box" id="aiBox">
+          <summary>用图片录入运动（需服务端配置 DEEPSEEK_API_KEY）</summary>
+          <div class="field" style="margin-top: 12px;">
+            <label for="imageInput">选择运动截图</label>
+            <input id="imageInput" type="file" accept="image/jpeg,image/png,image/gif,image/webp">
+          </div>
+          <img id="imagePreview" class="image-preview" alt="待识别的运动截图预览" hidden>
+          <p class="error" id="aiError" role="alert" hidden></p>
+          <button class="btn subtle" id="recognizeBtn" type="button" disabled>识别图片</button>
+
+          <div id="aiDraft" hidden>
+            <h3>识别结果（请核对后再保存）</h3>
+            <p class="hint" id="aiWarnings"></p>
+            <div class="field">
+              <label for="draftType">运动类型</label>
+              <select id="draftType">
+                <option value="run">跑步</option>
+                <option value="walk">散步</option>
+                <option value="cycle">骑行</option>
+                <option value="stretch">拉伸</option>
+                <option value="yoga">瑜伽</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="draftDate">日期</label>
+              <input id="draftDate" type="date">
+            </div>
+            <div class="field" id="draftKmField">
+              <label for="draftKm">距离（公里）</label>
+              <input id="draftKm" type="number" inputmode="decimal" min="0.1" step="0.1">
+            </div>
+            <div class="field">
+              <label for="draftMinutes">时长（分钟）</label>
+              <input id="draftMinutes" type="number" inputmode="numeric" min="1" step="1">
+            </div>
+            <p class="error" id="draftError" role="alert" hidden></p>
+            <div class="date-actions">
+              <button class="btn primary" id="confirmDraft" type="button">确认保存</button>
+              <button class="btn subtle" id="cancelDraft" type="button">取消</button>
+            </div>
+          </div>
+        </details>
+
+        <div class="stats two" aria-label="运动汇总">
+          <div class="stat">
+            <span class="stat-label">次数</span>
+            <strong id="exerciseCount">0 次</strong>
+          </div>
+          <div class="stat">
+            <span class="stat-label">总时长</span>
+            <strong id="exerciseDuration">0 分钟</strong>
+          </div>
+        </div>
+
+        <h3>运动明细</h3>
+        <ul class="record-list" id="exerciseList" aria-label="今日运动明细"></ul>
+        <p class="empty" id="exerciseEmpty">今天还没有运动记录</p>
+        <p class="hint" id="attemptInfo" hidden>
+          反馈编号：<code id="attemptIdText"></code>
+          <button class="btn subtle" id="copyAttempt" type="button">复制</button>
+        </p>
+      </section>
+
+      <section class="card" id="planCard" aria-labelledby="planTitle">
+        <h2 id="planTitle">运动计划</h2>
+        <p class="hint">计划只是安排，不计入实际运动统计；完成进度来自实际记录。</p>
+
+        <div class="date-actions">
+          <button class="btn subtle" id="planThisWeek" type="button">本周</button>
+          <button class="btn subtle" id="planNextWeek" type="button">下周</button>
+        </div>
+        <p class="hint" id="planRange"></p>
+
+        <div class="plan-list" id="planList"></div>
+
+        <h3>手动添加</h3>
+        <form id="planForm" novalidate>
+          <div class="date-row">
+            <div class="field">
+              <label for="planDate">日期</label>
+              <input id="planDate" type="date">
+            </div>
+            <div class="field">
+              <label for="planType">项目</label>
+              <select id="planType">
+                <option value="run">跑步</option>
+                <option value="walk">散步</option>
+                <option value="cycle">骑行</option>
+                <option value="stretch">拉伸</option>
+                <option value="yoga">瑜伽</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="planMinutes">每次分钟</label>
+              <input id="planMinutes" type="number" inputmode="numeric" min="1" max="1440" step="1" placeholder="例如 20">
+            </div>
+            <button class="btn subtle" id="planAdd" type="button">加入预览</button>
+          </div>
+        </form>
+
+        <div id="planPreview" hidden>
+          <h3>待保存的变化</h3>
+          <ul class="record-list" id="planPreviewList"></ul>
+          <div class="date-actions">
+            <button class="btn primary" id="planSave" type="button">保存计划</button>
+            <button class="btn subtle" id="planCancel" type="button">取消</button>
+          </div>
+        </div>
+
+        <details class="ai-box" id="planAiBox">
+          <summary>AI 帮我填（需服务端配置 DEEPSEEK_API_KEY）</summary>
+          <div class="field" style="margin-top: 12px;">
+            <label for="planText">用一段话描述计划</label>
+            <textarea id="planText" rows="3" maxlength="500" placeholder="例如：下周一三五跑步 20 分钟，周二四拉伸 10 分钟。"></textarea>
+          </div>
+          <button class="btn subtle" id="planAiBtn" type="button">解析成计划</button>
+          <p class="error" id="planAiError" role="alert" hidden></p>
+          <p class="hint" id="planAiQuestions"></p>
+        </details>
+      </section>
+
+      <section class="card" id="statsCard" aria-labelledby="statsTitle">
+        <h2 id="statsTitle">最近 7 天</h2>
+        <p class="hint" id="statsRange">正在加载统计…</p>
+        <div class="stats four">
+          <div class="stat">
+            <span class="stat-label">达标天数</span>
+            <strong id="statGoalDays">0</strong>
+          </div>
+          <div class="stat">
+            <span class="stat-label">有运动天数</span>
+            <strong id="statExerciseDays">0</strong>
+          </div>
+          <div class="stat">
+            <span class="stat-label">7 天饮水</span>
+            <strong id="statWaterTotal">0 ml</strong>
+          </div>
+          <div class="stat">
+            <span class="stat-label">7 天运动</span>
+            <strong id="statExerciseMinutes">0 分钟</strong>
+          </div>
+        </div>
+
+        <h3>每日饮水（ml）</h3>
+        <div class="chart" id="waterChart" role="img" aria-label="最近 7 天每日饮水柱状图"></div>
+
+        <h3>每日运动（分钟）</h3>
+        <div class="chart" id="exerciseChart" role="img" aria-label="最近 7 天每日运动分钟柱状图"></div>
+
+        <h3>逐日明细</h3>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th scope="col">日期</th>
+                <th scope="col">饮水</th>
+                <th scope="col">目标</th>
+                <th scope="col">完成度</th>
+                <th scope="col">运动</th>
+                <th scope="col">距离</th>
+              </tr>
+            </thead>
+            <tbody id="statsTable"></tbody>
+          </table>
+        </div>
+        <p class="hint">0 只代表没有记录，不代表真实没有喝水或运动。</p>
+      </section>
+
+      <section class="card" id="diagnosticsCard" hidden aria-labelledby="diagTitle">
+        <h2 id="diagTitle">操作诊断（管理员）</h2>
+        <p class="hint">按反馈编号查询一次操作的各环节；只有管理员可用。</p>
+        <div class="date-row">
+          <div class="field">
+            <label for="diagInput">反馈编号</label>
+            <input id="diagInput" type="text" maxlength="64" placeholder="例如 att_ab12cd34">
+          </div>
+          <button class="btn subtle" id="diagBtn" type="button">查询</button>
+        </div>
+        <p class="error" id="diagError" role="alert" hidden></p>
+        <ol class="record-list" id="diagResult"></ol>
+      </section>
+      </div>
+    </main>
+
+    <footer class="footer">
+      <p>健康记录 v0.11</p>
+      <p>数据保存在服务端，仅本账号可见。</p>
+    </footer>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>

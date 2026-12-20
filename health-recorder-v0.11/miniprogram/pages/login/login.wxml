@@ -1,0 +1,12 @@
+<view class="page">
+  <view class="card">
+    <view class="title">登录健康记录</view>
+    <view class="hint" style="margin-bottom: 20rpx;">与网站共用同一个服务端和账号。</view>
+    <input class="input" value="{{username}}" bindinput="onUsernameInput" placeholder="用户名" />
+    <input class="input" password value="{{password}}" bindinput="onPasswordInput" placeholder="密码（至少 6 位）" />
+    <view wx:if="{{error}}" class="error">{{error}}</view>
+    <button class="btn" data-mode="login" bindtap="submit" disabled="{{loading}}">登录</button>
+    <view style="height: 16rpx;"></view>
+    <button class="btn ghost" data-mode="register" bindtap="submit" disabled="{{loading}}">注册新账号</button>
+  </view>
+</view>
